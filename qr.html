@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QR 스티커 만들기</title>
+<meta name="claude:search" content="기후 이주 경로 전시용 QR 스티커 생성 페이지. 사이트 주소를 넣으면 경로마다 QR 코드와 제목이 담긴 인쇄용 스티커 시트를 만든다. QR 코드 생성기, 라벨 인쇄 시트.">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--hot:#ff6a3d;--sea:#0b2a33}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:#111;font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif}
+.top{background:var(--sea);color:#eef4f2;padding:28px 20px}
+.top>div,.sheet{max-width:1000px;margin:0 auto}
+h1{font:700 34px/1.1 "Gowun Batang",serif;margin:0 0 8px}
+.top p{margin:0 0 16px;color:#9fbcbf}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+label{display:grid;gap:4px;font-size:14px;color:#9fbcbf}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #2f6a76;background:#0f3540;color:#fff}
+#base{width:min(520px,80vw)}
+button{font:inherit;min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--hot);color:#1d0b04;font-weight:600;cursor:pointer}
+.sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--w,180px),1fr));gap:18px;padding:24px 20px}
+.st{border:1px dashed #bbb;border-radius:14px;padding:12px;text-align:center;break-inside:avoid}
+.st svg{width:100%;height:auto;display:block}
+.st b{display:block;font-size:14px;margin-top:6px;word-break:keep-all}
+.st small{display:block;font-size:11px;color:#555;overflow-wrap:anywhere}
+.hint{max-width:1000px;margin:0 auto;padding:0 20px 30px;font-size:14px;color:#555}
+@media print{.top,.hint{display:none}.sheet{padding:0}}
+</style>
+</head>
+<body>
+<div class="top"><div>
+  <h1>QR 스티커 만들기</h1>
+  <p>웹사이트를 올린 주소를 넣으면 경로마다 QR 코드가 만들어집니다. 이 페이지를 인쇄(Ctrl/⌘+P)하거나 QR 이미지를 길게 눌러 저장하세요.</p>
+  <div class="row">
+    <label>사이트 주소<input id="base" inputmode="url" placeholder="https://내사이트.github.io/climate-routes/"></label>
+    <label>스티커 크기<select id="size"><option value="150">작게 (약 4cm)</option><option value="190" selected>보통 (약 5cm)</option><option value="240">크게 (약 6.5cm)</option></select></label>
+    <button id="make">QR 만들기</button>
+  </div>
+</div></div>
+<div class="sheet" id="out"></div>
+<p class="hint">QR은 사이트주소/#경로id 형식입니다. 전시장 입구용으로 전체 목록 QR도 함께 만들어집니다. 인쇄 후 휴대폰으로 꼭 한 번씩 스캔해 확인하세요.</p>
+<script src="lib/qrcode.js"></script>
+<script src="routes.js"></script>
+<script>
+{
+const base = document.getElementById("base"), out = document.getElementById("out"), size = document.getElementById("size");
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let guess = location.href.split("#")[0].replace(/qr\.html.*$/,"");
+if(/^https?:/.test(guess)) base.value = guess;
+try{ const s = localStorage.getItem("qrBase"); if(s) base.value = s; }catch(e){}
+function qr(text){
+  const q = qrcode(0, "M"); q.addData(text, "Byte"); q.make();
+  return q.createSvgTag({cellSize:4, margin:2, scalable:true});
+}
+function make(){
+  let b = base.value.trim(); if(!b) b = guess;
+  b = b.split("#")[0]; if(!/\.html$/.test(b) && !b.endsWith("/")) b += "/";
+  try{ localStorage.setItem("qrBase", b); }catch(e){}
+  document.documentElement.style.setProperty("--w", size.value+"px");
+  const items = [{t:"전체 경로", u:b}, ...ROUTES.map(r=>({t:(COUNTRIES[r.country]?.name||"")+" · "+r.title, u:b+"#"+r.id, c:COUNTRIES[r.country]?.color}))];
+  out.innerHTML = items.map(i=>`<div class="st" style="border-top:6px solid ${esc(i.c||"#111")}">${qr(i.u)}<b>${esc(i.t)}</b><small>${esc(i.u)}</small></div>`).join("");
+}
+document.getElementById("make").onclick = make;
+size.onchange = make;
+make();
+}
+</script>
+</body>
+</html>
